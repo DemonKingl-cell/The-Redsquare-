@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Red Square Shooter - Ultimate</title>
+    <style>
+        * { box-sizing: border-box; }
+        
+        body, html {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(135deg, #0d0d1a 0%, #1a1a2e 50%, #16213e 100%);
+            overflow: hidden; touch-action: none; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            user-select: none; color: white;
+        }
+        
+        canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+        /* --- Loading Screen --- */
+        #loading-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0f0f1f 0%, #1a1a2e 100%);
+            z-index: 300; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .loader-scene { 
+            position: relative; width: 240px; height: 90px; 
+            margin-bottom: 30px;
+            background: rgba(0,0,0,0.3); border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .load-player { 
+            width: 40px; height: 40px; 
+            background: linear-gradient(135deg, #ff4757, #c0392b);
+            position: absolute; left: 10px; top: 25px; 
+            border-radius: 6px; box-shadow: 0 0 20px rgba(255,71,87,0.5);
+        }
+        .load-gun { 
+            width: 25px; height: 10px; 
+            background: linear-gradient(90deg, #95a5a6, #7f8c8d);
+            position: absolute; left: 50px; top: 28px; border-radius: 3px;
+        }
+        .load-bullet { 
+            width: 12px; height: 12px; 
+            background: radial-gradient(circle, #fff700, #f39c12);
+            border-radius: 50%; position: absolute; top: 40px; left: 70px;
+            box-shadow: 0 0 15px rgba(255,255,0,0.8);
+            animation: shoot 0.8s infinite ease-in-out;
+        }
+        .load-enemy { 
+            width: 35px; height: 35px; 
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            position: absolute; right: 20px; top: 27.5px;
+            border-radius: 6px; animation: hit 0.8s infinite ease-in-out;
+        }
+        
+        @keyframes shoot {
+            0%, 70% { left: 75px; transform: scale(1); opacity: 1; }
+            85% { left: 140px; transform: scale(0.8); opacity: 0.8; }
+            100% { left: 150px; transform: scale(0); opacity: 0; }
+        }
+        @keyframes hit {
+            0%, 75% { transform: scale(1); opacity: 1; filter: brightness(1); }
+            80% { transform: scale(1.15) rotate(5deg); opacity: 1; filter: brightness(2); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* --- Start Screen --- */
+        #start-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 15, 25, 0.98);
+            z-index: 200; display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 50px 0; box-sizing: border-box;
+            backdrop-filter: blur(10px);
+            transition: opacity 0.3s ease;
+        }
+        .game-title {
+            font-size: 55px; margin-bottom: 15px;
+            text-shadow: 0 0 30px rgba(255,71,87,0.8), 2px 2px 0 rgba(0,0,0,0.5);
+            letter-spacing: 3px; position: relative;
+            z-index: 1;
+        }
+        .high-score { 
+            color: #ffd700; font-size: 18px; font-weight: bold; 
+            margin-bottom: 35px; padding: 8px 25px;
+            background: rgba(255,215,0,0.15);
+            border-radius: 25px; border: 1px solid rgba(255,215,0,0.3);
+            box-shadow: 0 0 20px rgba(255,215,0,0.2);
+            position: relative; z-index: 1;
+        }
+        
+        .btn-large { 
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: 2px solid #66bb6a;
+            color: white; padding: 12px 30px; 
+            font-size: 16px; font-weight: bold; 
+            border-radius: 10px; cursor: pointer; 
+            transition: 0.2s; margin: 10px;
+            box-shadow: 0 4px 15px rgba(76,175,80,0.4);
+            position: relative; z-index: 1;
+        }
+        .btn-large:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(76,175,80,0.6); }
+        .btn-large:active { transform: translateY(0); }
+        
+        .diff-container { 
+            display: flex; gap: 25px; flex-wrap: wrap; 
+            justify-content: center; padding-top: 10px;
+            position: relative; z-index: 1;
+        }
+        .diff-card {
+            width: 200px;
+            background: linear-gradient(145deg, rgba(50,50,70,0.8), rgba(30,30,50,0.9));
+            padding: 25px 20px; border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.15);
+            text-align: center; cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .diff-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.15);
+            border-color: rgba(255,255,255,0.3);
+        }
+        .diff-btn {
+            background: linear-gradient(135deg, #444, #2a2a3a);
+            border: 2px solid #555; color: white;
+            margin-bottom: 15px; padding: 15px 0; border-radius: 12px;
+            font-size: 18px; font-weight: bold; cursor: pointer;
+            width: 100%; transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .diff-desc { font-size: 11px; color: #888; line-height: 1.4; }
+        
+        .difficulty-easy .diff-btn { color: #4CAF50; border-color: #4CAF50; }
+        .difficulty-normal .diff-btn { color: #FFC107; border-color: #FFC107; }
+        .difficulty-hard .diff-btn { color: #F44336; border-color: #F44336; }
+        
+        /* --- Settings Modal --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+            z-index: 250; display: none; align-items: center; justify-content: center;
+        }
+        .modal {
+            width: 90vw; max-width: 520px;
+            background: linear-gradient(145deg, #1e1e2f, #151525);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            color: white;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            overflow: hidden;
+            animation: modalPop 0.3s ease;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        @keyframes modalPop {
+            0% { opacity: 0; transform: translate(-50%, -60%) scale(0.9); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        .modal-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(135deg, rgba(30,30,50,0.8), rgba(20,20,35,0.8));
+            flex-shrink: 0;
+        }
+        .modal-header h3 {
+            margin: 0; font-size: 20px;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .close-btn {
+            background: none; border: none; color: #888;
+            font-size: 24px; cursor: pointer; transition: 0.2s;
+            width: 35px; height: 35px; border-radius: 50%;
+        }
+        .close-btn:hover { color: #f44336; background: rgba(244,67,54,0.1); }
+        
+        .modal-content { padding: 25px; overflow-y: auto; flex-grow: 1; }
+        .setting-row {
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, rgba(40,40,60,0.6), rgba(30,30,45,0.6));
+            padding: 18px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .setting-row label {
+            display: block; margin-bottom: 10px;
+            font-size: 14px; color: #aaa;
+            letter-spacing: 0.5px; font-weight: 600;
+        }
+        select, input[type="range"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(20,20,35,0.8);
+            color: white; font-size: 14px;
+            outline: none; cursor: pointer;
+            transition: 0.3s;
+        }
+        select:focus, input[type="number"]:focus { 
+            border-color: #4CAF50; 
+            box-shadow: 0 0 15px rgba(76,175,80,0.3); 
+        }
+        input[type="number"] {
+            width: 80px; padding: 10px;
+        }
+        .slider-value {
+            text-align: center; margin-top: 5px;
+            font-size: 18px; color: #4CAF50; font-weight: bold;
+        }
+        .resolution-inputs {
+            display: flex; gap: 10px; align-items: center; justify-content: center;
+            flex-wrap: wrap;
+        }
+        .info-box {
+            background: rgba(76,175,80,0.15); border: 1px solid rgba(76,175,80,0.3);
+            padding: 15px; border-radius: 8px; margin-top: 15px;
+            font-size: 12px; color: #aaa;
+        }
+        
+        /* --- Game UI --- */
+        #top-ui { 
+            position: absolute; top: 15px; left: 15px; right: 15px;
+            display: none; justify-content: space-between; pointer-events: none; z-index: 50;
+        }
+        .panel {
+            background: linear-gradient(135deg, rgba(20,20,35,0.85), rgba(10,10,20,0.9));
+            padding: 12px 18px; border-radius: 10px; color: white;
+            pointer-events: auto;
+            border: 1px solid rgba(255,255,255,0.15);
+            font-size: 13px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        
+        #wave-announcer {
+            position: absolute; top: 25%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center; pointer-events: none;
+            opacity: 0; transition: all 0.5s ease;
+            z-index: 80;
+        }
+        #wave-announcer.active { opacity: 1; }
+        #wave-announcer h1 {
+            color: white; font-size: 60px; margin: 0;
+            text-shadow: 0 0 40px rgba(255,255,255,0.5);
+        }
+        
+        /* --- Game Over --- */
+        #game-over {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20,20,35,0.98);
+            padding: 50px 70px; border-radius: 20px;
+            border: 2px solid rgba(244,67,54,0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            color: white; display: none; text-align: center; z-index: 150;
+            animation: gameOverFade 0.4s ease;
+        }
+        @keyframes gameOverFade {
+            from { opacity: 0; transform: translate(-50%, -60%) scale(0.9); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        #end-message {
+            font-size: 45px; margin: 0 0 15px;
+            color: #f44336;
+        }
+        #final-wave {
+            font-size: 28px; color: #FFD700; margin-bottom: 30px;
+        }
+        
+        /* --- Controls --- */
+        #joystick-zone { 
+            position: absolute; bottom: 60px; left: 50px;
+            width: 140px; height: 140px; z-index: 10; display: none;
+        }
+        #joystick-base {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            border: 2px solid rgba(255,255,255,0.3);
+            position: relative;
+        }
+        #joystick-knob {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.8), rgba(255,255,255,0.5));
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        #shoot-btn { 
+            position: absolute; bottom: 60px; right: 60px;
+            width: 120px; height: 120px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,71,87,0.5), rgba(255,71,87,0.3));
+            border: 4px solid rgba(255,71,87,0.6);
+            color: white; font-weight: bold; font-size: 18px;
+            display: none; align-items: center; justify-content: center;
+            z-index: 10; cursor: pointer;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader-scene">
+            <div class="load-player"><div class="load-gun"></div></div>
+            <div class="load-bullet"></div><div class="load-enemy"></div>
+        </div>
+        <h2 style="letter-spacing: 5px; margin-top: 20px;">LOADING...</h2>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h1 class="game-title">RED SQUARE</h1>
+        <div class="high-score" id="high-score-display">Highest Wave: 0</div>
+        
+        <button class="btn-large" onclick="openSettings()">⚙️ SETTINGS</button>
+
+        <div class="diff-container">
+            <div class="diff-card difficulty-easy" onclick="startGame('easy')">
+                <button class="diff-btn">EASY</button>
+                <div class="diff-desc">Casual scaling.<br>Gentle difficulty curve.</div>
+            </div>
+            <div class="diff-card difficulty-normal" onclick="startGame('normal')">
+                <button class="diff-btn">NORMAL</button>
+                <div class="diff-desc">Standard challenge.<br>Balanced gameplay.</div>
+            </div>
+            <div class="diff-card difficulty-hard" onclick="startGame('hard')">
+                <button class="diff-btn">HARD</button>
+                <div class="diff-desc">Intense action.<br>For experts only!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeSettings()"></div>
+    <div class="modal" id="settings-modal" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:251;">
+        <div class="modal-header">
+            <h3>⚙️ SETTINGS</h3>
+            <button class="close-btn" onclick="closeSettings()">×</button>
+        </div>
+        <div class="modal-content">
+            <!-- Graphics Quality -->
+            <div class="setting-row">
+                <label>🎨 GRAPHICS QUALITY</label>
+                <select id="graphics-select" onchange="saveSettings()">
+                    <option value="verylow">Very Low (0.5x)</option>
+                    <option value="low">Low (0.66x)</option>
+                    <option value="medium" selected>Medium (0.8x)</option>
+                    <option value="high">High (1.0x Native)</option>
+                    <option value="ultra">Ultra (1.2x)</option>
+                    <option value="max">MAX (1.5x - Heavy!)</option>
+                </select>
+            </div>
+
+            <!-- Custom Resolution -->
+            <div class="setting-row">
+                <label>🖥️ CUSTOM RESOLUTION SCALING</label>
+                <input type="range" id="res-slider" min="0.3" max="2.0" step="0.1" value="1.0" oninput="updateResValue(this.value); saveSettings();" />
+                <div class="slider-value"><span id="res-value">100</span>%</div>
+            </div>
+
+            <!-- Manual Resolution Input -->
+            <div class="setting-row">
+                <label>📐 MANUAL RESOLUTION INPUT</label>
+                <div class="resolution-inputs">
+                    <span>Width:</span>
+                    <input type="number" id="man-width" placeholder="Auto" min="320" max="3840" oninput="applyManualRes()" />
+                    <span>x</span>
+                    <input type="number" id="man-height" placeholder="Auto" min="240" max="2160" oninput="applyManualRes()" />
+                </div>
+            </div>
+
+            <!-- Sound Effects -->
+            <div class="setting-row">
+                <label>🔊 SOUND EFFECTS</label>
+                <select id="sound-select" onchange="saveSettings()">
+                    <option value="on">ON 🔊</option>
+                    <option value="off">OFF 🎧</option>
+                </select>
+            </div>
+
+            <!-- Performance Info -->
+            <div class="setting-row">
+                <label>⚡ CURRENT SETTINGS</label>
+                <div class="info-box" id="perf-info">
+                    Canvas: Auto | FPS: Optimized<br>
+                    <span style="color:#4CAF50">✓ System Recommended</span>
+                </div>
+            </div>
+
+            <button class="btn-large" style="width:100%" onclick="closeSettings()">✅ APPLY & CLOSE</button>
+        </div>
+    </div>
+
+    <!-- Game UI -->
+    <div id="top-ui">
+        <div class="panel">
+            WAVE: <span id="waveDisp">1</span> | HP: <span id="hpDisp">100</span>
+        </div>
+        <div class="panel">
+            SPD: <span id="spdDisp">4.5</span> | ENEMIES: <span id="enemyCount">0</span>
+        </div>
+    </div>
+
+    <div id="wave-announcer">
+        <h1 id="announce-number">WAVE 1</h1>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="game-over">
+        <h1 id="end-message">GAME OVER</h1>
+        <p>Wave Reached:</p>
+        <h2 id="final-wave">1</h2>
+        <button class="diff-btn" style="background: linear-gradient(135deg, #4CAF50, #45a049);" onclick="restartGame()">↻ RESTART</button>
+        <button class="diff-btn" style="background: linear-gradient(135deg, #2196F3, #1976D2); margin: 10px 0 0;" onclick="returnToMenu()">🏠 MENU</button>
+    </div>
+
+    <div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div></div>
+    <div id="shoot-btn">🔥 FIRE</div>
+
+    <script>
+        // --- Sound Engine ---
+        const SoundEngine = {
+            ctx: null, masterGain: null, compressor: null, enabled: true,
+            init() {
+                if (!this.ctx) {
+                    try {
+                        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        this.masterGain = this.ctx.createGain();
+                        this.compressor = this.ctx.createDynamicsCompressor();
+                        this.masterGain.connect(this.compressor);
+                        this.compressor.connect(this.ctx.destination);
+                    } catch(e) {
+                        console.log('Web Audio API not supported');
+                        return;
+                    }
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            play(type) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain); gain.connect(this.masterGain);
+                    
+                    if (type === 'shoot') {
+                        osc.type = 'triangle'; osc.frequency.setValueAtTime(800, now);
+                        osc.frequency.exponentialRampToValueAtTime(150, now + 0.15);
+                        gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                        osc.start(); osc.stop(now + 0.15);
+                    } else if (type === 'hit') {
+                        osc.type = 'square'; osc.frequency.setValueAtTime(600, now);
+                        osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
+                        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                        osc.start(); osc.stop(now + 0.08);
+                    } else if (type === 'death') {
+                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now);
+                        osc.frequency.linearRampToValueAtTime(50, now + 0.3);
+                        gain.gain.setValueAtTime(0.4, now); gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                        osc.start(); osc.stop(now + 0.3);
+                    } else if (type === 'hurt') {
+                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now);
+                        osc.frequency.linearRampToValueAtTime(40, now + 0.25);
+                        gain.gain.setValueAtTime(0.6, now); gain.gain.linearRampToValueAtTime(0, now + 0.25);
+                        osc.start(); osc.stop(now + 0.25);
+                    }
+                } catch(e) {
+                    console.log('Sound error:', e);
+                }
+            }
+        };
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let gameState = 'MENU';
+        let wave = 1, enemiesToSpawn = 0, lastTime = 0, frameCount = 0;
+        let bullets = [], enemies = [], particles = [];
+        let player = { x: 0, y: 0, size: 40, hp: 100, maxHp: 100, baseSpeed: 4.5, speed: 4.5, vx: 0, vy: 0, aimAngle: 0, fireRate: 350, lastShot: 0 };
+        let activeDiff = { spawnMult: 1, hpMult: 1, spdMult: 1 };
+        let gameLoopId = null;
+        let keyboardInputInterval = null;
+        let settings = {};
+
+        const keys = {};
+
+        // Graphics presets with scale factors
+        const GRAPHICS_PRESETS = {
+            verylow: 0.5,
+            low: 0.66,
+            medium: 0.8,
+            high: 1.0,
+            ultra: 1.2,
+            max: 1.5
+        };
+
+        window.onload = () => {
+            loadSettings();
+            setTimeout(() => {
+                const savedScore = localStorage.getItem('rs_high_score') || 0;
+                document.getElementById('high-score-display').innerText = `Highest Wave: ${savedScore}`;
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('loading-screen').style.display = 'none';
+                    document.getElementById('start-screen').style.display = 'flex';
+                }, 500);
+            }, 1000);
+        };
+
+        // Load saved settings
+        function loadSettings() {
+            const saved = localStorage.getItem('rs_settings') || '{}';
+            try {
+                settings = JSON.parse(saved);
+            } catch(e) {
+                settings = {};
+            }
+
+            // Apply graphics preset
+            const gfxSelect = document.getElementById('graphics-select');
+            if (settings.graphicsPresets && settings.graphicsPresets in GRAPHICS_PRESETS) {
+                gfxSelect.value = settings.graphicsPresets;
+            }
+
+            // Apply custom resolution
+            if (settings.customResolution) {
+                document.getElementById('res-slider').value = settings.customResolution;
+                document.getElementById('res-value').innerText = Math.round(settings.customResolution * 100);
+            }
+
+            // Apply sound
+            const soundSelect = document.getElementById('sound-select');
+            if (settings.sound !== undefined) {
+                soundSelect.value = settings.sound === true ? 'on' : 'off';
+            }
+
+            // Apply manual resolution if saved
+            if (settings.manualWidth) document.getElementById('man-width').value = settings.manualWidth;
+            if (settings.manualHeight) document.getElementById('man-height').value = settings.manualHeight;
+
+            saveSettings();
+            updatePerfInfo();
+        }
+
+        // Save settings
+        function saveSettings() {
+            const graphics = document.getElementById('graphics-select').value;
+            const customRes = parseFloat(document.getElementById('res-slider').value);
+            const sound = document.getElementById('sound-select').value;
+            const manWidth = document.getElementById('man-width').value;
+            const manHeight = document.getElementById('man-height').value;
+
+            settings = {
+                graphicsPresets: graphics,
+                customResolution: customRes,
+                sound: sound === 'on',
+                manualWidth: manWidth ? parseInt(manWidth) : null,
+                manualHeight: manHeight ? parseInt(manHeight) : null
+            };
+
+            localStorage.setItem('rs_settings', JSON.stringify(settings));
+
+            SoundEngine.enabled = settings.sound;
+            
+            // Calculate final scale
+            let scale = GRAPHICS_PRESETS[graphics] * customRes;
+            
+            // Apply manual resolution override
+            if (settings.manualWidth && settings.manualHeight) {
+                scale = settings.manualWidth / window.innerWidth;
+            }
+
+            canvas.width = window.innerWidth * scale;
+            canvas.height = window.innerHeight * scale;
+            
+            updatePerfInfo();
+        }
+
+        // Update resolution slider value display
+        function updateResValue(val) {
+            document.getElementById('res-value').innerText = Math.round(parseFloat(val) * 100);
+        }
+
+        // Apply manual resolution
+        function applyManualRes() {
+            saveSettings();
+        }
+
+        // Update performance info display
+        function updatePerfInfo() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const perfDiv = document.getElementById('perf-info');
+            
+            let statusColor = '#4CAF50';
+            let statusText = '✓ System Recommended';
+            
+            if (w > window.innerWidth * 1.5) {
+                statusColor = '#F44336';
+                statusText = '⚠ High Resource Usage';
+            } else if (w < window.innerWidth * 0.7) {
+                statusColor = '#FFC107';
+                statusText = '◁ Performance Mode';
+            }
+
+            perfDiv.innerHTML = `
+                Canvas: ${w} × ${h}<br>
+                Scale: ${(w / window.innerWidth * 100).toFixed(0)}%<br>
+                <span style="color:${statusColor}">${statusText}</span>
+            `;
+        }
+
+        function openSettings() {
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('settings-modal').style.display = 'block';
+        }
+
+        function closeSettings() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('settings-modal').style.display = 'none';
+        }
+
+        function startGame(difficulty) {
+            SoundEngine.init();
+            
+            if (difficulty === 'easy') 
+                activeDiff = { spawnMult: 0.7, hpMult: 0.75, spdMult: 0.85 };
+            else if (difficulty === 'normal') 
+                activeDiff = { spawnMult: 1.0, hpMult: 1.0, spdMult: 0.95 };
+            else if (difficulty === 'hard') 
+                activeDiff = { spawnMult: 1.25, hpMult: 1.3, spdMult: 1.05 };
+            
+            player.x = window.innerWidth / 2;
+            player.y = window.innerHeight / 2;
+            player.hp = player.maxHp;
+            
+            gameState = 'PLAYING';
+            wave = 1;
+            
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-over').style.display = 'none';
+            document.getElementById('top-ui').style.display = 'flex';
+            document.getElementById('joystick-zone').style.display = 'block';
+            document.getElementById('shoot-btn').style.display = 'flex';
+            
+            document.getElementById('hpDisp').innerText = Math.floor(player.hp);
+            document.getElementById('spdDisp').innerText = player.speed.toFixed(1);
+            document.getElementById('enemyCount').innerText = '0';
+            
+            saveSettings();
+            startWave();
+            startKeyboardInput();
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        function startWave() {
+            document.getElementById('waveDisp').innerText = wave;
+            player.hp = Math.min(player.maxHp, player.hp + 25);
+            document.getElementById('hpDisp').innerText = Math.floor(player.hp);
+            document.getElementById('spdDisp').innerText = player.speed.toFixed(1);
+
+            player.speed = player.baseSpeed + (Math.floor(wave / 5) * 0.2);
+            
+            // BALANCED ENEMY SPAWN - Capped and reduced for late waves
+            // Uses logarithmic growth to prevent exponential explosion
+            let baseEnemies = 8 + Math.log10(wave + 1) * 8; // Logarithmic growth
+            
+            // Hard caps based on difficulty
+            let maxEnemies = wave <= 10 ? 40 : 
+                            wave <= 20 ? 60 : 
+                            wave <= 30 ? 75 : 90;
+            
+            enemiesToSpawn = Math.min(Math.floor(baseEnemies * activeDiff.spawnMult), maxEnemies);
+            
+            const ann = document.getElementById('wave-announcer');
+            document.getElementById('announce-number').innerText = `WAVE ${wave}`;
+            ann.classList.add('active');
+            setTimeout(() => ann.classList.remove('active'), 2500);
+        }
+
+        function restartGame() {
+            stopKeyboardInput();
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('game-over').style.display = 'none';
+            gameState = 'MENU';
+        }
+
+        function returnToMenu() {
+            stopKeyboardInput();
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+            document.getElementById('start-screen').style.display = 'flex';
+            document.getElementById('game-over').style.display = 'none';
+            document.getElementById('top-ui').style.display = 'none';
+            document.getElementById('joystick-zone').style.display = 'none';
+            document.getElementById('shoot-btn').style.display = 'none';
+            gameState = 'MENU';
+        }
+
+        function spawnEnemy() {
+            let x, y;
+            const edge = Math.random() < 0.5;
+            if (edge) {
+                x = Math.random() < 0.5 ? -50 : window.innerWidth + 50;
+                y = Math.random() * window.innerHeight;
+            } else {
+                x = Math.random() * window.innerWidth;
+                y = Math.random() < 0.5 ? -50 : window.innerHeight + 50;
+            }
+            const hp = Math.floor((12 + wave * 5) * activeDiff.hpMult);
+            let balancedSpeed = (0.45 + Math.sqrt(wave) * 0.12) * activeDiff.spdMult;
+            if (balancedSpeed > 3.2) balancedSpeed = 3.2;
+            
+            enemies.push({ 
+                x, y, 
+                size: 30 + Math.random() * 10, 
+                hp, maxHp: hp, 
+                speed: balancedSpeed,
+                angle: 0,
+                color: `hsl(${(wave * 35 + Math.random() * 30) % 360}, 70%, 50%)` 
+            });
+        }
+
+        function createParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 1,
+                    color,
+                    size: Math.random() * 4 + 2
+                });
+            }
+        }
+
+        function update(dt) {
+            const fdt = dt * 60;
+            
+            player.x += player.vx * player.speed * fdt;
+            player.y += player.vy * player.speed * fdt;
+
+            player.x = Math.max(25, Math.min(window.innerWidth - 25, player.x));
+            player.y = Math.max(25, Math.min(window.innerHeight - 25, player.y));
+
+            if (enemies.length > 0) {
+                let minDist = Infinity, closest = null;
+                for (let e of enemies) {
+                    let d = Math.hypot(e.x - player.x, e.y - player.y);
+                    if (d < minDist) { minDist = d; closest = e; }
+                }
+                if (closest) player.aimAngle = Math.atan2(closest.y - player.y, closest.x - player.x);
+            }
+
+            if (isShooting && Date.now() - player.lastShot > player.fireRate) {
+                SoundEngine.play('shoot');
+                bullets.push({ 
+                    x: player.x, y: player.y, 
+                    vx: Math.cos(player.aimAngle) * 12, 
+                    vy: Math.sin(player.aimAngle) * 12,
+                    life: 60
+                });
+                player.lastShot = Date.now();
+            }
+
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                let b = bullets[i]; 
+                b.x += b.vx * fdt; 
+                b.y += b.vy * fdt;
+                b.life--;
+                if (b.x < -100 || b.x > window.innerWidth + 100 || 
+                    b.y < -100 || b.y > window.innerHeight + 100 || b.life <= 0) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            if (enemiesToSpawn > 0 && frameCount % 45 === 0) { 
+                spawnEnemy(); 
+                enemiesToSpawn--; 
+            }
+
+            // Update enemy count display
+            document.getElementById('enemyCount').innerText = enemies.length + enemiesToSpawn;
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx * fdt;
+                p.y += p.vy * fdt;
+                p.life -= 0.02;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                
+                let targetAngle = Math.atan2(player.y - e.y, player.x - e.x);
+                let diff = targetAngle - e.angle;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                e.angle += diff * 0.12 * fdt; 
+
+                e.x += Math.cos(e.angle) * e.speed * fdt;
+                e.y += Math.sin(e.angle) * e.speed * fdt;
+
+                if (Math.hypot(player.x - e.x, player.y - e.y) < (player.size + e.size) / 2.5) {
+                    player.hp -= 15; SoundEngine.play('hurt');
+                    createParticles(player.x, player.y, '#f44336', 15);
+                    document.getElementById('hpDisp').innerText = Math.max(0, Math.floor(player.hp));
+                    enemies.splice(i, 1);
+                    
+                    if (player.hp <= 0) { 
+                        endGame();
+                        return;
+                    }
+                }
+
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    let b = bullets[j];
+                    if (Math.hypot(b.x - e.x, b.y - e.y) < e.size / 2) {
+                        e.hp -= 15; 
+                        bullets.splice(j, 1);
+                        createParticles(e.x, e.y, e.color, 5);
+                        
+                        if (e.hp <= 0) { 
+                            SoundEngine.play('death'); 
+                            createParticles(e.x, e.y, '#ffffff', 10);
+                            enemies.splice(i, 1); 
+                            break; 
+                        } else {
+                            SoundEngine.play('hit');
+                        }
+                    }
+                }
+            }
+            
+            if (enemies.length === 0 && enemiesToSpawn === 0) { wave++; startWave(); }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            const scale = canvas.width / window.innerWidth;
+            ctx.scale(scale, scale);
+
+            for (let p of particles) {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = 'yellow'; ctx.shadowBlur = 10; ctx.shadowColor = 'gold';
+            for (let b of bullets) {
+                ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, Math.PI*2); ctx.fill();
+            }
+
+            ctx.shadowBlur = 0;
+            for (let e of enemies) {
+                const healthRatio = e.hp / e.maxHp;
+                const ringColor = healthRatio > 0.66 ? '#4CAF50' : (healthRatio > 0.33 ? '#FFC107' : '#F44336');
+                
+                ctx.strokeStyle = ringColor;
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.size/2 + 5, 0, Math.PI*2); ctx.stroke();
+                ctx.beginPath(); 
+                ctx.arc(e.x, e.y, e.size/2 + 5, 0, Math.PI*2 * healthRatio); 
+                ctx.stroke();
+                
+                ctx.fillStyle = e.color;
+                ctx.fillRect(e.x - e.size/2, e.y - e.size/2, e.size, e.size);
+                ctx.shadowBlur = 10; ctx.shadowColor = e.color;
+                
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.fillRect(e.x - 12, e.y - 8, 8, 8);
+                ctx.fillRect(e.x + 4, e.y - 8, 8, 8);
+                ctx.fillRect(e.x - 12, e.y + 8, 24, 4);
+            }
+            ctx.shadowBlur = 0;
+
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.aimAngle);
+            
+            ctx.fillStyle = '#666'; ctx.fillRect(12, -5, 28, 10);
+            
+            ctx.rotate(-player.aimAngle);
+            ctx.fillStyle = 'red';
+            ctx.shadowBlur = 20; ctx.shadowColor = '#ff4757';
+            ctx.beginPath();
+            ctx.rect(-18, -18, 36, 36);
+            ctx.fill();
+            ctx.shadowBlur = 10; ctx.shadowColor = 'rgba(255,71,87,0.5)';
+            ctx.strokeStyle = 'white'; ctx.lineWidth = 3;
+            ctx.strokeRect(-18, -18, 36, 36);
+            
+            ctx.fillStyle = '#8b0000';
+            ctx.fillRect(-10, -10, 20, 20);
+            
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function gameLoop(t) {
+            if (gameState !== 'PLAYING') return;
+            let dt = (t - lastTime) / 1000;
+            if (dt > 0.1) dt = 0.1;
+            lastTime = t;
+            update(dt); 
+            draw();
+            frameCount++; 
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
+            SoundEngine.play('death');
+            createParticles(player.x, player.y, '#ff4757', 50);
+            document.getElementById('game-over').style.display = 'block';
+            document.getElementById('final-wave').innerText = wave;
+            if (wave > parseInt(localStorage.getItem('rs_high_score') || '0')) {
+                localStorage.setItem('rs_high_score', wave);
+            }
+            stopKeyboardInput();
+        }
+
+        // --- Input Handling ---
+        let isShooting = false;
+        const knob = document.getElementById('joystick-knob');
+        const joystickZone = document.getElementById('joystick-zone');
+        
+        function handleMove(e) {
+            const touch = e.touches ? e.touches[0] : e;
+            if (!touch) return;
+            
+            const rect = document.getElementById('joystick-base').getBoundingClientRect();
+            const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+            let dx = touch.clientX - cx, dy = touch.clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 55) { dx *= 55 / dist; dy *= 55 / dist; }
+            knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+            player.vx = dx / 55; 
+            player.vy = dy / 55;
+        }
+
+        joystickZone.ontouchstart = (e) => { e.preventDefault(); handleMove(e); };
+        joystickZone.ontouchmove = (e) => { e.preventDefault(); handleMove(e); };
+        joystickZone.ontouchend = () => { player.vx = 0; player.vy = 0; knob.style.transform = 'translate(-50%, -50%)'; };
+
+        const sBtn = document.getElementById('shoot-btn');
+        sBtn.ontouchstart = (e) => { e.preventDefault(); isShooting = true; };
+        sBtn.ontouchend = () => isShooting = false;
+        sBtn.onmousedown = () => isShooting = true;
+        window.onmouseup = () => isShooting = false;
+        
+        window.onkeydown = (e) => { 
+            if(keys[e.code]) return;
+            keys[e.code] = true; 
+            if (e.code === 'Space') isShooting = true;
+        };
+        window.onkeyup = (e) => { 
+            keys[e.code] = false;
+            if (e.code === 'Space') isShooting = false;
+        };
+
+        function startKeyboardInput() {
+            stopKeyboardInput();
+            keyboardInputInterval = setInterval(() => {
+                if (gameState !== 'PLAYING') return;
+                player.vx = 0; player.vy = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) player.vy = -1;
+                if (keys['KeyS'] || keys['ArrowDown']) player.vy = 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) player.vx = -1;
+                if (keys['KeyD'] || keys['ArrowRight']) player.vx = 1;
+            }, 16);
+        }
+
+        function stopKeyboardInput() {
+            if (keyboardInputInterval) {
+                clearInterval(keyboardInputInterval);
+                keyboardInputInterval = null;
+            }
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            saveSettings();
+        });
+    </script>
+</body>
+</html>
